@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Hovnosběrka 3000</title>
+<meta name="claude:search" content="Česká minihra, arkáda na mobil i počítač. Hráč vodí ségru s lopatkou a kýblem po velké zahradě a sbírá hromádky po zlatém retrívrovi, vysypává kompost a mezi dny vylepšuje výbavu. Kreslená zahrada shora, zlatý pes, táta na sekačce. Dog poop scooping arcade game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2b1a10;--cream:#fff6dc;--red:#e2382f;--gold:#ffc23c;--grass:#5fae3a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--grass);color:var(--ink);font:600 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
+h1,h2,button,.big{font-family:"Lilita One",Nunito,system-ui,sans-serif;font-weight:400;line-height:1.05}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+button{font-size:18px;min-height:48px;padding:10px 20px;border:3px solid var(--ink);border-radius:14px;background:var(--gold);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#game{position:fixed;inset:0;display:flex;flex-direction:column}
+#hud{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:8px 16px;background:var(--red);color:#fff;border-bottom:4px solid var(--ink)}
+#hud .big{font-size:22px;white-space:nowrap}
+#hud button{min-height:44px;min-width:44px;padding:0 10px;font-size:15px;box-shadow:none;border-width:2px}
+#btns{display:flex;gap:6px}
+#meters{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px;font-weight:800}
+.bar{height:14px;margin-top:2px;border:2px solid var(--ink);border-radius:8px;background:#8f1d18;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold)}
+#smell.hot i{background:#b9e04a}
+#stage{position:relative;flex:1;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#say{position:absolute;left:16px;right:16px;top:8px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--cream);border:3px solid var(--ink);border-radius:14px;padding:6px 14px;font-size:15px;pointer-events:none}
+.over{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:20px 16px;text-align:center}
+#menu{justify-content:space-between;gap:12px}
+.plate{background:var(--red);color:#fff;border:4px solid var(--ink);border-radius:20px;padding:14px 22px 16px;box-shadow:0 6px 0 var(--ink);max-width:460px}
+.plate h1{font-size:clamp(34px,9.5vw,52px)}
+.plate p{margin-top:6px}
+.panel{background:var(--cream);border:4px solid var(--ink);border-radius:20px;padding:16px;width:100%;max-width:460px;box-shadow:0 6px 0 var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;margin-bottom:12px}
+label{font-size:14px;font-weight:800}
+input{width:100%;height:46px;font:800 16px Nunito,sans-serif;padding:0 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+.panel>button{width:100%;font-size:22px;background:var(--red);color:#fff}
+.how{font-size:15px;margin-top:12px}
+#card{background:#2b1a10b0}
+#card .panel{margin:auto}
+#card h2{font-size:32px}
+#card .panel>p{margin:8px 0 14px}
+#ups{display:grid;gap:10px}
+#ups button{display:grid;grid-template-columns:1fr auto;gap:0 10px;text-align:left;font-size:19px}
+#ups small{font:600 15px/1.3 Nunito,sans-serif}
+#ups span{font-size:15px;align-self:center;grid-row:span 2}
+#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;font-size:14px}
+#stats .big{display:block;font-size:32px;color:var(--red)}
+#acts{display:grid;gap:12px}
+</style>
+<div id="game">
+<div id="hud" hidden>
+  <div class="big" id="day">Pondělí</div><div class="big" id="pts" style="text-align:right">0</div>
+  <div id="btns"><button id="mute">Zvuk</button><button id="pause">Pauza</button></div>
+  <div id="meters"><div>Kýbl <span id="bt"></span><div class="bar" id="bucket"><i></i></div></div><div>Smrad na zahradě<div class="bar" id="smell"><i></i></div></div></div>
+</div>
+<div id="stage"><canvas id="c" aria-label="Zahrada"></canvas>
+  <p id="say" hidden aria-live="polite"></p>
+  <div class="over" id="menu">
+    <div class="plate"><h1>Hovnosběrka 3000</h1><p>Jedna ségra. Jeden retrívr. Velká zahrada.</p></div>
+    <div class="panel">
+      <div class="two"><div><label for="nm">Operátorka</label><input id="nm" maxlength="12" value="Ségra" autocomplete="off"></div>
+      <div><label for="dn">Zlatý retrívr</label><input id="dn" maxlength="12" value="Zlaťák" autocomplete="off"></div></div>
+      <button id="go">Do služby!</button>
+      <p class="how">Táhni prstem po trávě nebo použij šipky. Sbírá se samo, plný kýbl vysyp do kompostu.<span id="best"></span></p>
+    </div>
+  </div>
+  <div class="over" id="card" hidden><div class="panel"><h2 id="ct"></h2><p id="cp"></p><div id="stats"></div><div id="ups"></div><div id="acts"></div></div></div>
+</div></div>
+<script>
+const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),R=Math.random,TAU=Math.PI*2;
+const store={get(k){try{return JSON.parse(localStorage.getItem('hs3000-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('hs3000-'+k,JSON.stringify(v))}catch{}}};
+const DAYS=[['Pondělí','Klidný začátek. Pes teprve tráví víkend.'],['Úterý','Včera dostal zbytky od oběda.'],['Středa','Táta jde sekat. Co nesebereš, to rozmetá.'],['Čtvrtek','Někdo mu dal guláš. Nikdo se nepřiznal.'],['Pátek','Sekačka jede znovu a pes má formu.'],['Sobota','Na návštěvu přijel sousedův jezevčík.'],['Neděle','Přijede babička. Zahrada musí být čistá!']];
+const UP={bucket:['Větší kýbl','Unese o 4 kousky víc'],boots:['Rychlejší holínky','Běháš o 16 % rychleji'],scoop:['Delší lopatka','Dosáhneš o třetinu dál'],treat:['Piškoty do kapsy','Pes chodí míň často'],peg:['Kolíček na nos','Vydržíš větší smrad']};
+const SAY={pick:['Čistá práce!','Ta má techniku.','Profík.','Další do sbírky.'],full:['Kýbl je plný, ke kompostu!'],old:['Támhle už lítají mouchy!','Jedno ti zraje na slunci.'],hot:['Je to cítit až na terase!','Zavírám okno!'],splat:['Tak to je na tričku.','Táta to rozprášil po celé zahradě!'],dump:['Rajčata budou letos obří.','Kompost děkuje.']};
+let W=400,H=600,S=1,bg,state='menu',t=0,last=0,day=0,left=0,score=0,total=0,ups={},poops=[],dogs=[],fx=[],mow=null,mowT=0,inB=0,smell=0,combo=0,comboT=0,sayT=0,muted=!!store.get('mute'),ac,target=null,keys={};
+const me={x:200,y:300,f:1,w:0,sc:0},lv=k=>ups[k]||0,cap=()=>6+4*lv('bucket'),comp=()=>({x:W-52,y:H-62});
+const name=()=>$('nm').value.trim()||'Ségra',dog=()=>$('dn').value.trim()||'Zlaťák';
+
+function el(x,y,a,b,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()}
+function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function ln(p,w,c){g.strokeStyle=c;g.lineWidth=w;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()}
+function at(x,y,sx,sy,f){g.save();g.translate(x,y);g.scale(sx,sy);f();g.restore()}
+
+function garden(){ // zahrada se kreslí jednou do pozadí
+  let s=7;const q=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0,h=54;i*h<W+H;i++){g.fillStyle=i%2?'#6cbb42':'#5fae3a';g.beginPath();g.moveTo(i*h,0);g.lineTo(i*h+h,0);g.lineTo(i*h+h-H*.3,H);g.lineTo(i*h-H*.3,H);g.fill()}
+  for(let i=0;i<W*H/900;i++){const x=q()*W,y=60+q()*H;ln([[x,y],[x-2,y-6]],1.5,'#4a9630');ln([[x,y],[x+3,y-5]],1.5,'#8bd45c')}
+  for(let i=0;i<W*H/6000;i++){const x=q()*W,y=80+q()*(H-90);for(let k=0;k<5;k++)el(x+Math.cos(k*1.257)*2.6,y+Math.sin(k*1.257)*2.6,1.8,1.8,'#fff');el(x,y,1.6,1.6,'#ffc23c')}
+  rr(0,0,W,26,0,'#8fd3f0');for(let x=10;x<W+40;x+=58){el(x,30,36,24,'#2f7a34');el(x-9,24,22,14,'#43963f')}
+  for(let x=-4;x<W;x+=19){rr(x,22,16,38,3,'#c98a4b');rr(x,22,5,38,3,'#e0a765')}rr(0,32,W,5,0,'#a56a33');rr(0,49,W,5,0,'#a56a33');rr(0,60,W,8,0,'#2b1a1030');
+  // záhon
+  rr(14,68,118,30,12,'#6b4022');for(let i=0;i<9;i++){const x=24+i*12.5,y=80+(i%2)*8;ln([[x,y+4],[x,y-8]],2,'#2f7a34');el(x,y-10,5,5,['#e2382f','#ff8fb1','#ffc23c'][i%3]);el(x,y-10,2,2,'#fff6dc')}
+  // bazének
+  const px=W-66,py=104;el(px,py+5,54,28,'#2b1a1035');el(px,py,54,28,'#fff');el(px,py-1,47,22,'#2f9fd0');el(px-6,py-4,36,14,'#58c3e8');ln([[px-28,py-6],[px-14,py-8]],3,'#fff');
+  const c=comp();el(c.x,c.y+22,44,12,'#2b1a1040');rr(c.x-36,c.y-22,72,44,4,'#5b3518');el(c.x,c.y-20,32,11,'#3b2212');el(c.x-8,c.y-24,14,7,'#6b4022');for(let i=0;i<4;i++)rr(c.x-38,c.y-12+i*9,76,7,2,i%2?'#a56a33':'#c98a4b');
+  rr(c.x-35,c.y-2,70,18,3,'#fff6dc');g.fillStyle='#2b1a10';g.font='13px "Lilita One",sans-serif';g.textAlign='center';g.fillText('KOMPOST',c.x,c.y+12);
+}
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width||!r.height)return;S=Math.sqrt(r.width*r.height/(400*600));const ow=W,oh=H;W=r.width/S;H=r.height/S;
+  cv.width=r.width*d;cv.height=r.height*d;S*=d;const m=g;bg=document.createElement('canvas');bg.width=cv.width;bg.height=cv.height;
+  m.setTransform(S,0,0,S,0,0);garden();bg.getContext('2d').drawImage(cv,0,0);
+  for(const o of[me,...poops,...dogs]){o.x*=W/ow;o.y*=H/oh;if(o.tx!=null){o.tx*=W/ow;o.ty*=H/oh}}draw()}
+
+function sis(x,y,f,w,sc,k=1){el(x,y,17*k,6*k,'#2b1a1040');at(x,y,f*k,k,()=>{
+  const a=Math.sin(w)*6,b=Math.abs(Math.sin(w))*2;
+  ln([[-5,-18],[-5+a,-5]],7,'#2d4f8f');ln([[5,-18],[5-a,-5]],7,'#3a63b0');
+  rr(-11+a,-12,12,12,4,'#ffc23c');rr(0-a,-12,13,12,4,'#ffd467');g.translate(0,-b);
+  // culík, bunda, hlava
+  ln([[-9,-50],[-19,-44-b],[-20+a*.4,-33]],7,'#7a4420');
+  rr(-12,-40,24,24,9,'#e2382f');rr(-12,-40,8,24,6,'#b9271f');ln([[2,-36],[2,-20]],1.5,'#fff6dc');
+  el(0,-50,12,12,'#f6c79c');g.fillStyle='#7a4420';g.beginPath();g.arc(-1,-52,13,Math.PI*.82,TAU*.97);g.quadraticCurveTo(4,-55,-3,-50);g.fill();
+  el(5,-49,1.7,2.2,'#2b1a10');el(-1.5+3,-49,0,0,'#000');el(8,-45,2.6,1.6,'#ef9a86');ln([[5,-43.5],[8,-42.5],[10,-44]],1.5,'#9b4a2c');el(-10,-51,3,3,'#e2382f');
+  // kýbl a lopatka
+  ln([[-8,-34],[-15,-24]],6,'#b9271f');g.fillStyle='#b9c4cc';g.beginPath();g.moveTo(-24,-24);g.lineTo(-7,-24);g.lineTo(-10,-9);g.lineTo(-21,-9);g.fill();rr(-24,-24,5,14,1,'#8b98a3');el(-15.5,-24,8.5,3,inB>=cap()?'#5b3518':'#7d8a94');
+  g.translate(8,-33);g.rotate(sc>0?Math.sin(sc*Math.PI)*.9:0);ln([[0,0],[9,8]],6,'#e2382f');ln([[6,3],[20,24]],3.5,'#a56a33');g.translate(21,26);g.rotate(-.5);rr(-6,-3,14,10,3,'#5f6d78');rr(-6,-3,14,4,2,'#93a2ad');
+})}
+function pup(d,k=1){const o=d.squat>0,w=o?0:d.w,C=d.small?['#7a3f1d','#55290f','#a8622f']:['#f0ab3d','#cf8425','#ffd07a'],L=d.small?6:14;
+  el(d.x,d.y,24*k,6*k,'#2b1a1040');at(d.x+(o?Math.sin(t*40)*.7:0),d.y,d.f*k,k,()=>{
+  const a=Math.sin(w)*5,by=-L-9+(o?5:Math.abs(Math.sin(w))*-1.5),tl=o?-.9:Math.sin(t*14)*.5;
+  ln([[-13,by+4],[-13-a,0]],6,C[1]);ln([[12,by+4],[12+a,0]],6,C[1]);
+  g.save();g.translate(-19,by-4);g.rotate(tl);ln([[0,0],[-10,-9],[-15,-20]],d.small?4:8,C[2]);g.restore();
+  g.save();g.translate(0,by);if(o)g.rotate(-.28);el(0,0,23,d.small?8:11,C[0]);el(-3,-4,17,4,C[2]);el(15,2,9,d.small?8:11,C[2]);g.restore();
+  ln([[-9,by+5],[o?-3:-9+a,-1]],7,C[0]);ln([[16,by+5],[16-a,-1]],7,C[0]);
+  const hy=by-(d.small?9:14);el(22,hy,11,10,C[0]);el(31,hy+4,8,5.5,C[2]);el(38,hy+2,2.8,2.4,'#2b1a10');el(17,hy+3,5,10,C[1],.25);
+  if(o)ln([[23,hy-3],[28,hy-2]],2,'#2b1a10');else{el(26,hy-2,1.8,2.2,'#2b1a10');el(31,hy+10,3,5,'#ff7f92')}
+  rr(12,by-9,9,4,2,'#e2382f');})}
+function poo(p){const k=Math.min(1,p.a*6);if(p.splat){for(let i=0;i<9;i++)el(p.x+Math.cos(i*2.4)*i*2.7,p.y+Math.sin(i*2.4)*i*1.7,4.5-i*.25,3-i*.15,i%2?'#5b3518':'#7a4a22')}
+  else{el(p.x,p.y+2,13*k,4*k,'#2b1a1045');at(p.x,p.y,k,k,()=>{const c=p.gold?['#c98a10','#ffc23c','#fff0a8']:['#4b2a12','#6f4320','#9c6a3c'];el(0,-1,11,5.5,c[0]);el(0,-2.5,10,4.5,c[1]);el(0,-7,7.5,4,c[1]);el(1,-11,4.5,3.2,c[1]);ln([[1,-13],[4,-16]],3,c[1]);el(-4,-4,3,1.3,c[2]);el(-2,-8,2.4,1.1,c[2])})}
+  if(p.a>9||p.splat)for(let i=0;i<3;i++){const x=p.x+Math.sin(t*5+i*2.1+p.x)*13,y=p.y-16+Math.cos(t*7+i*2+p.y)*7;el(x-1.5,y-1.5,2,1.2,'#ffffffb0');el(x,y,1.7,1.4,'#1b1b1b')}}
+function mower(m){el(m.x,m.y+2,38,8,'#2b1a1045');at(m.x,m.y,m.d,1,()=>{rr(-34,-14,68,10,5,'#555f66');rr(4,-28,30,18,6,'#2f7f4f');rr(4,-28,30,6,4,'#5bb37c');rr(-26,-24,26,12,4,'#2f7f4f');for(const[x,r]of[[-20,11],[24,8]]){el(x,-r+2,r,r,'#23282c');el(x,-r+2,r*.45,r*.45,'#ffc23c')}
+  rr(-20,-48,20,26,8,'#4f7fc4');ln([[-6,-40],[8,-33]],6,'#4f7fc4');ln([[6,-28],[10,-38]],3,'#23282c');el(-9,-56,10,10,'#f0bb8e');el(-9,-61,16,4,'#f3dc9a');rr(-17,-70,16,9,4,'#f3dc9a');el(-4,-55,1.6,2,'#2b1a10');ln([[-5,-50],[2,-50]],3,'#6b4022')})}
+
+function draw(){g.setTransform(1,0,0,1,0,0);if(bg)g.drawImage(bg,0,0);g.setTransform(S,0,0,S,0,0);
+  if(state=='menu'){const k=Math.min(2.5,H/270,W/150),y=H*.565;poo({x:W*.5,y:y+14,a:12});sis(W*.27,y,1,t*3,0,k*.92);pup({x:W*.69,y:y-4,f:1,w:t*2,squat:0},k*.86);return}
+  const L=[...poops.map(p=>[p.y-(p.splat?20:0),()=>poo(p)]),...dogs.map(d=>[d.y,()=>pup(d)]),[me.y,()=>sis(me.x,me.y,me.f,me.w,me.sc)]];
+  if(mow&&mow.wait<=0)L.push([mow.y,()=>mower(mow)]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
+  if(mow&&mow.wait>0&&Math.sin(t*14)>-.3){const x=mow.d>0?26:W-26;rr(x-20,mow.y-30,40,34,8,'#e2382f');g.fillStyle='#fff';g.textAlign='center';g.font='26px "Lilita One",sans-serif';g.fillText('!',x,mow.y-4);ln([[60,mow.y],[W-60,mow.y]],2,'#ffffff60')}
+  if(inB>=cap()){const c=comp(),y=c.y-52+Math.sin(t*8)*5;g.fillStyle='#fff';g.strokeStyle='#2b1a10';g.lineWidth=3;g.beginPath();g.moveTo(c.x-13,y);g.lineTo(c.x+13,y);g.lineTo(c.x,y+17);g.closePath();g.stroke();g.fill()}
+  g.textAlign='center';for(const f of fx){g.globalAlpha=Math.min(1,f.l*2);g.font=f.s+'px "Lilita One",sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#2b1a10';g.strokeText(f.t,f.x,f.y);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y);g.globalAlpha=1}
+}
+function snd(a,b,d,ty='sine',v=.14){if(muted||!ac)return;const o=ac.createOscillator(),n=ac.createGain(),q=ac.currentTime;o.type=ty;o.frequency.setValueAtTime(a,q);o.frequency.exponentialRampToValueAtTime(b,q+d);n.gain.setValueAtTime(v,q);n.gain.exponentialRampToValueAtTime(.001,q+d);o.connect(n).connect(ac.destination);o.start();o.stop(q+d)}
+function say(k,force){if(sayT>0&&!force)return;const a=SAY[k];$('say').textContent='Brácha z terasy: '+a[R()*a.length|0];$('say').hidden=false;sayT=2.6}
+const pop=(x,y,t,c='#fff',s=20)=>fx.push({x:Math.max(40,Math.min(W-40,x)),y,t:String(t),c,s,l:1});
+const spot=()=>({tx:30+R()*(W-60),ty:135+R()*(H-165)});
+const every=()=>Math.max(.6,(2-day*.2)*(1+.16*lv('treat')));
+function begin(d){day=d;left=30+d*2;poops=[];fx=[];mow=null;mowT=4;inB=0;smell=0;combo=0;target=null;me.x=W/2;me.y=H*.6;
+  dogs=[{x:W*.3,y:H*.4,f:1,w:0,squat:0,cd:1,sp:1,...spot()}];if(d>=5)dogs.push({x:W*.7,y:H*.3,f:-1,w:0,squat:0,cd:3,sp:2.3,small:1,...spot()});
+  state='play';$('menu').hidden=$('card').hidden=true;$('hud').hidden=false;$('day').textContent=DAYS[d][0];$('say').textContent=DAYS[d][1];$('say').hidden=false;sayT=4;size()}
+function step(dt){
+  left-=dt;const sp=165*(1+.16*lv('boots'));let dx=(keys.r?1:0)-(keys.l?1:0),dy=(keys.d?1:0)-(keys.u?1:0),n=Math.hypot(dx,dy);
+  if(n)target=null;else if(target){dx=target.x-me.x;dy=target.y-me.y;n=Math.hypot(dx,dy);if(n<4)n=0}
+  if(n){const m=target?Math.min(sp*dt,n):sp*dt;me.x+=dx/n*m;me.y+=dy/n*m;me.w+=dt*14;if(Math.abs(dx/n)>.15)me.f=Math.sign(dx)}else me.w=0;
+  me.x=Math.max(18,Math.min(W-18,me.x));me.y=Math.max(115,Math.min(H-8,me.y));me.sc=Math.max(0,me.sc-dt*4);
+  if((comboT-=dt)<0)combo=0;
+  for(const d of dogs){d.cd-=dt;
+    if(d.squat>0){if((d.squat-=dt)<=0){const gold=R()<.06;poops.push({x:Math.max(16,Math.min(W-16,d.x-d.f*22)),y:d.y+3,a:0,gold});snd(180,70,.18);d.cd=every()*d.sp*(.8+R()*.4)-.6;Object.assign(d,spot())}continue}
+    const x=d.tx-d.x,y=d.ty-d.y,q=Math.hypot(x,y),v=(115+day*8)*dt;if(q<8)Object.assign(d,spot());else{d.x+=x/q*v;d.y+=y/q*v;d.w+=dt*13;if(Math.abs(x)>6)d.f=Math.sign(x)}
+    if(d.cd<=0)d.squat=.6}
+  const reach=27*(1+.33*lv('scoop'));
+  for(let i=poops.length;i--;){const p=poops[i],o=p.a;p.a+=dt;if(o<9&&p.a>=9&&R()<.4)say('old');
+    if(p.a>.25&&Math.hypot(p.x-me.x,(p.y-me.y)*1.2)<reach){if(inB>=cap()){say('full');continue}
+      poops.splice(i,1);inB++;total++;me.sc=1;combo++;comboT=2.2;const v=(p.gold?100:10)*Math.min(combo,8);score+=v;pop(p.x,p.y-22,'+'+v,p.gold?'#ffc23c':'#fff',p.gold?30:18+Math.min(combo,8));snd(280+combo*45,520+combo*60,.12,'triangle');if(combo%5==0)say('pick');if(inB>=cap()){say('full',1);snd(300,150,.3,'square',.05)}}}
+  const c=comp();if(inB&&Math.hypot(me.x-c.x,me.y-c.y)<62){const v=inB*5;score+=v;pop(c.x,c.y-40,'Vysypáno +'+v,'#ffc23c',20);inB=0;snd(120,50,.35,'sawtooth',.1);say('dump')}
+  if(day>=2&&!mow&&(mowT-=dt)<0){const p=poops[R()*poops.length|0],d=R()<.5?1:-1;mow={d,x:d>0?-45:W+45,y:p?p.y+3:150+R()*(H-220),wait:2.2};snd(90,140,.8,'sawtooth',.06)}
+  if(mow){if(mow.wait>0)mow.wait-=dt;else{mow.x+=mow.d*170*dt;for(const p of poops)if(!p.splat&&Math.abs(p.x-mow.x)<28&&Math.abs(p.y-mow.y)<20){p.splat=1;pop(p.x,p.y-20,'PLESK!','#b9e04a',24);snd(400,60,.25,'sawtooth',.1);say('splat',1)}
+    if(mow.x<-60||mow.x>W+60){mow=null;mowT=9-day*.6}}}
+  const raw=poops.reduce((s,p)=>s+(p.splat?2:p.a>9?1.5:1),0)/(11+3*lv('peg'));smell+=(raw-smell)*Math.min(1,dt*2);if(smell>.75)say('hot');
+  if(smell>=1)return end(false);if(left<=0)day==6?end(true):shop()}
+function hud(){$('pts').textContent=Math.ceil(Math.max(0,left))+' s · '+score;$('bt').textContent=inB+'/'+cap();$('bucket').firstChild.style.width=inB/cap()*100+'%';$('smell').firstChild.style.width=Math.min(100,smell*100)+'%';$('smell').className='bar'+(smell>.7?' hot':'')}
+function card(h,p,st){$('ct').textContent=h;$('cp').textContent=p;$('stats').innerHTML=st.map(()=>'<div><span class="big"></span><b></b></div>').join('');st.forEach((s,i)=>{const d=$('stats').children[i];d.firstChild.textContent=s[1];d.lastChild.textContent=s[0]});$('stats').hidden=!st.length;$('ups').innerHTML=$('acts').innerHTML='';$('say').hidden=true;$('card').hidden=false;$('card').scrollTop=0}
+function act(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);$('acts').append(b)}
+const stat=()=>[['Kousků',total],['Bodů',score],['Rekord',store.get('best')||0]];
+function shop(){state='shop';snd(400,900,.4,'triangle');const o=Object.keys(UP).filter(k=>lv(k)<3).sort(()=>R()-.5).slice(0,3);
+  card(DAYS[day][0]+': čisto!','Zítra '+DAYS[day+1][0].toLowerCase()+'. '+DAYS[day+1][1]+' Vyber si vylepšení:',[]);
+  $('ups').innerHTML=o.map(k=>`<button data-k="${k}">${UP[k][0]}<span>${lv(k)}/3</span><small>${UP[k][1]}</small></button>`).join('');
+  $('ups').querySelectorAll('button').forEach(b=>b.onclick=()=>{ups[b.dataset.k]=lv(b.dataset.k)+1;begin(day+1)})}
+function end(win){state='end';const rec=score>(store.get('best')||0);if(rec)store.set('best',score);snd(win?400:300,win?1200:60,.8,win?'triangle':'sawtooth',.1);
+  const rank=win?(score>15000?'Legenda zahrady':'Certifikovaná Hovnosběrka 3000'):['Učnice s lopatkou','Učnice s lopatkou','Mladší sběračka','Mladší sběračka','Vedoucí směny','Vedoucí směny','Skoro hrdinka'][day];
+  card(win?'Babička je nadšená!':'Zahrada padla',(win?`${name()} zvládla celý týden. ${dog()} už zase čeká u misky.`:`${DAYS[day][0]} byl${/[ae]$/.test(DAYS[day][0])?'a':/k$/.test(DAYS[day][0])?'':'o'} moc. ${dog()} vyhrál na počet.`)+' Hodnost: '+rank+'.'+(rec?' Nový rekord!':''),stat());
+  act('Ještě jeden týden',()=>fresh());
+  act('Zkopírovat výsledek',async b=>{try{await navigator.clipboard.writeText(`Hovnosběrka 3000: ${name()} sebrala ${total} ks za ${score} bodů. Hodnost: ${rank}.`);b.textContent='Zkopírováno'}catch{b.textContent='Kopírování tu nejde'}});
+  act('Zpět na začátek',menu)}
+function menu(){state='menu';$('card').hidden=$('hud').hidden=$('say').hidden=true;$('menu').hidden=false;const b=store.get('best');$('best').textContent=b?' Rekord: '+b+'.':'';size()}
+function fresh(){score=total=0;ups={};begin(0)}
+function pause(){if(state!='play')return;state='pause';target=null;keys={};card('Pauza',dog()+' si dává taky pauzu. Výjimečně.',stat());act('Pokračovat',()=>{$('card').hidden=true;state='play'});act('Zpět na začátek',menu)}
+$('go').onclick=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}fresh()};
+$('pause').onclick=pause;const mt=()=>{$('mute').textContent=muted?'Ztlumeno':'Zvuk'};$('mute').onclick=()=>{muted=!muted;store.set('mute',muted);mt()};mt();
+for(const i of['nm','dn']){const v=store.get(i);if(v)$(i).value=v;$(i).oninput=()=>store.set(i,$(i).value)}
+const aim=e=>{const r=cv.getBoundingClientRect();target={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H+(e.pointerType=='touch'?-8:14)}};
+cv.onpointerdown=e=>{if(state!='play')return;cv.setPointerCapture(e.pointerId);aim(e)};cv.onpointermove=e=>{if(state=='play'&&e.buttons)aim(e)};
+const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',ArrowDown:'d',KeyS:'d'};
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(KM[e.code]&&state=='play'){keys[KM[e.code]]=1;e.preventDefault()}if(e.code=='Escape'||e.code=='KeyP')pause()});
+addEventListener('keyup',e=>{delete keys[KM[e.code]]});addEventListener('blur',()=>keys={});document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;
+  if(state=='play'){t+=dt;step(dt);for(const f of fx){f.l-=dt;f.y-=28*dt}fx=fx.filter(f=>f.l>0);if((sayT-=dt)<=0)$('say').hidden=true;hud();draw()}else if(state=='menu'&&!calm){t+=dt;draw()}
+  requestAnimationFrame(loop)}
+const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.ready.then(size);
+function boot(d){menu();if(d&&d.on){score=d.score;total=d.total;ups=d.ups;begin(d.day);pause()}}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({on:['play','pause','shop'].includes(state),day:state=='shop'?Math.min(6,day+1):day,score,total,ups}));
+if(hot?.ready)hot.ready(boot);else boot(hot?.data);requestAnimationFrame(loop);
+</script></body></html>
