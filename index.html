@@ -77,7 +77,7 @@ const $=i=>document.getElementById(i),cv=$('c'),g=cv.getContext('2d'),R=Math.ran
 const store={get(k){try{return JSON.parse(localStorage.getItem('hs3000-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('hs3000-'+k,JSON.stringify(v))}catch{}}};
 const DAYS=[['Pondělí','Klidný začátek. Pes teprve tráví víkend.'],['Úterý','Včera dostal zbytky od oběda.'],['Středa','Táta jde sekat. Co nesebereš, to rozmetá.'],['Čtvrtek','Někdo mu dal guláš. Nikdo se nepřiznal.'],['Pátek','Sekačka jede znovu a pes má formu.'],['Sobota','Na návštěvu přijel sousedův jezevčík.'],['Neděle','Přijede babička. Zahrada musí být čistá!']];
 const UP={bucket:['Větší kýbl','Unese o 4 kousky víc'],boots:['Rychlejší holínky','Běháš o 16 % rychleji'],scoop:['Delší lopatka','Dosáhneš o třetinu dál'],treat:['Piškoty do kapsy','Pes chodí míň často'],peg:['Kolíček na nos','Vydržíš větší smrad']};
-const SAY={pick:['Čistá práce!','Ta má techniku.','Profík.','Další do sbírky.'],full:['Kýbl je plný, ke kompostu!'],old:['Támhle už lítají mouchy!','Jedno ti zraje na slunci.'],hot:['Je to cítit až na terase!','Zavírám okno!'],splat:['Tak to je na tričku.','Táta to rozprášil po celé zahradě!'],dump:['Rajčata budou letos obří.','Kompost děkuje.']};
+const SAY={pick:['Čistá práce!','Ta má techniku.','Profík.','Další do sbírky.'],full:['Kýbl je plný, ke kompostu!'],old:['Támhle už lítají mouchy!','Jedno ti zraje na slunci.'],hot:['Je to cítit až na terase!','Zavírám okno!'],splat:['Tak to je na tričku.','Táta to rozprášil po celé zahradě!'],sing:['Už zase zpívá tu od Zakázanýho ovoce!'],dump:['Rajčata budou letos obří.','Kompost děkuje.']};
 let W=400,H=600,S=1,bg,state='menu',t=0,last=0,day=0,left=0,score=0,total=0,ups={},poops=[],dogs=[],fx=[],mow=null,mowT=0,inB=0,smell=0,combo=0,comboT=0,sayT=0,muted=!!store.get('mute'),ac,target=null,keys={};
 const me={x:200,y:300,f:1,w:0,sc:0},lv=k=>ups[k]||0,cap=()=>6+4*lv('bucket'),comp=()=>({x:W-52,y:H-62});
 const name=()=>$('nm').value.trim()||'Ségra',dog=()=>$('dn').value.trim()||'Zlaťák';
@@ -141,14 +141,14 @@ function draw(){g.setTransform(1,0,0,1,0,0);if(bg)g.drawImage(bg,0,0);g.setTrans
   if(mow&&mow.wait<=0)L.push([mow.y,()=>mower(mow)]);L.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
   if(mow&&mow.wait>0&&Math.sin(t*14)>-.3){const x=mow.d>0?26:W-26;rr(x-20,mow.y-30,40,34,8,'#e2382f');g.fillStyle='#fff';g.textAlign='center';g.font='26px "Lilita One",sans-serif';g.fillText('!',x,mow.y-4);ln([[60,mow.y],[W-60,mow.y]],2,'#ffffff60')}
   if(inB>=cap()){const c=comp(),y=c.y-52+Math.sin(t*8)*5;g.fillStyle='#fff';g.strokeStyle='#2b1a10';g.lineWidth=3;g.beginPath();g.moveTo(c.x-13,y);g.lineTo(c.x+13,y);g.lineTo(c.x,y+17);g.closePath();g.stroke();g.fill()}
-  g.textAlign='center';for(const f of fx){g.globalAlpha=Math.min(1,f.l*2);g.font=f.s+'px "Lilita One",sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#2b1a10';g.strokeText(f.t,f.x,f.y);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y);g.globalAlpha=1}
+  bubble();g.textAlign='center';for(const f of fx){g.globalAlpha=Math.min(1,f.l*2);g.font=f.s+'px "Lilita One",sans-serif';g.lineWidth=4;g.lineJoin='round';g.strokeStyle='#2b1a10';g.strokeText(f.t,f.x,f.y);g.fillStyle=f.c;g.fillText(f.t,f.x,f.y);g.globalAlpha=1}
 }
 function snd(a,b,d,ty='sine',v=.14){if(muted||!ac)return;const o=ac.createOscillator(),n=ac.createGain(),q=ac.currentTime;o.type=ty;o.frequency.setValueAtTime(a,q);o.frequency.exponentialRampToValueAtTime(b,q+d);n.gain.setValueAtTime(v,q);n.gain.exponentialRampToValueAtTime(.001,q+d);o.connect(n).connect(ac.destination);o.start();o.stop(q+d)}
 function say(k,force){if(sayT>0&&!force)return;const a=SAY[k];$('say').textContent='Brácha z terasy: '+a[R()*a.length|0];$('say').hidden=false;sayT=2.6}
 const pop=(x,y,t,c='#fff',s=20)=>fx.push({x:Math.max(40,Math.min(W-40,x)),y,t:String(t),c,s,l:1});
 const spot=()=>({tx:30+R()*(W-60),ty:135+R()*(H-165)});
 const every=()=>Math.max(.6,(2-day*.2)*(1+.16*lv('treat')));
-function begin(d){day=d;left=30+d*2;poops=[];fx=[];mow=null;mowT=4;inB=0;smell=0;combo=0;target=null;me.x=W/2;me.y=H*.6;
+function begin(d){day=d;left=30+d*2;poops=[];fx=[];mow=null;mowT=4;inB=0;smell=0;combo=0;sp=si=0;sT=.8;target=null;me.x=W/2;me.y=H*.6;
   dogs=[{x:W*.3,y:H*.4,f:1,w:0,squat:0,cd:1,sp:1,...spot()}];if(d>=5)dogs.push({x:W*.7,y:H*.3,f:-1,w:0,squat:0,cd:3,sp:2.3,small:1,...spot()});
   state='play';$('menu').hidden=$('card').hidden=true;$('hud').hidden=false;$('day').textContent=DAYS[d][0];$('say').textContent=DAYS[d][1];$('say').hidden=false;sayT=4;size()}
 function step(dt){
@@ -171,6 +171,14 @@ function step(dt){
     if(mow.x<-60||mow.x>W+60){mow=null;mowT=9-day*.6}}}
   const raw=poops.reduce((s,p)=>s+(p.splat?2:p.a>9?1.5:1),0)/(11+3*lv('peg'));smell+=(raw-smell)*Math.min(1,dt*2);if(smell>.75)say('hot');
   if(smell>=1)return end(false);if(left<=0)day==6?end(true):shop()}
+// ségřin vlastní popěvek: slabiky a noty (půltóny od A), hraje pořád dokola
+const SONG=[['Smrad| a| bez|na|děj,',[0,0,3,5,3]],['kam| se| po|dí|vám!',[7,7,5,3,5]],['Svět| je| jen| tráv|ník,',[0,3,8,7,3]],['a| já| ho| sbí|rám!',[5,3,2,-2,0]]].map(([x,n])=>({x:x.split('|'),n}));
+let sung=0,sp=0,si=0,sT=.8;
+function sing(dt){if((sT-=dt)>0)return;const p=SONG[sp];if(si>=p.x.length){sp=(sp+1)%SONG.length;si=0;sT=sp?.12:1;if(!sp&&(!sung||R()<.25)&&sayT<=0){sung=1;say('sing')}return}
+  const f=440*2**(p.n[si]/12),end=si==p.x.length-1;snd(f*.97,f,end?.42:.2,'square',.035);snd(f/4,f/4,.16,'sawtooth',.04);si++;sT=end?.5:.23}
+function bubble(){if(!si)return;const a=SONG[sp].x,full=a.join(''),x=a.slice(0,si).join('');g.font='800 14px Nunito,sans-serif';const w=g.measureText(full).width+34,bx=Math.max(6,Math.min(W-w-6,me.x-w/2)),y=me.y-98;
+  rr(bx-2,y-2,w+4,28,14,'#2b1a10');ln([[me.x,y+24],[me.x+2,y+32]],5,'#2b1a10');rr(bx,y,w,24,12,'#fff6dc');
+  const b=y+Math.sin(t*9)*1.5;el(bx+11,b+16,3.4,2.6,'#e2382f');ln([[bx+14,b+15],[bx+14,b+6],[bx+19,b+8]],1.8,'#e2382f');g.fillStyle='#2b1a10';g.textAlign='left';g.fillText(x,bx+24,y+17)}
 function hud(){$('pts').textContent=Math.ceil(Math.max(0,left))+' s · '+score;$('bt').textContent=inB+'/'+cap();$('bucket').firstChild.style.width=inB/cap()*100+'%';$('smell').firstChild.style.width=Math.min(100,smell*100)+'%';$('smell').className='bar'+(smell>.7?' hot':'')}
 function card(h,p,st){$('ct').textContent=h;$('cp').textContent=p;$('stats').innerHTML=st.map(()=>'<div><span class="big"></span><b></b></div>').join('');st.forEach((s,i)=>{const d=$('stats').children[i];d.firstChild.textContent=s[1];d.lastChild.textContent=s[0]});$('stats').hidden=!st.length;$('ups').innerHTML=$('acts').innerHTML='';$('say').hidden=true;$('card').hidden=false;$('card').scrollTop=0}
 function act(t,f){const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);$('acts').append(b)}
@@ -186,7 +194,7 @@ function end(win){state='end';const rec=score>(store.get('best')||0);if(rec)stor
   act('Zkopírovat výsledek',async b=>{try{await navigator.clipboard.writeText(`Hovnosběrka 3000: ${name()} sebrala ${total} ks za ${score} bodů. Hodnost: ${rank}.`);b.textContent='Zkopírováno'}catch{b.textContent='Kopírování tu nejde'}});
   act('Zpět na začátek',menu)}
 function menu(){state='menu';$('card').hidden=$('hud').hidden=$('say').hidden=true;$('menu').hidden=false;const b=store.get('best');$('best').textContent=b?' Rekord: '+b+'.':'';size()}
-function fresh(){score=total=0;ups={};begin(0)}
+function fresh(){sung=0;score=total=0;ups={};begin(0)}
 function pause(){if(state!='play')return;state='pause';target=null;keys={};card('Pauza',dog()+' si dává taky pauzu. Výjimečně.',stat());act('Pokračovat',()=>{$('card').hidden=true;state='play'});act('Zpět na začátek',menu)}
 $('go').onclick=()=>{try{ac??=new(window.AudioContext||webkitAudioContext)();ac.resume()}catch{}fresh()};
 $('pause').onclick=pause;const mt=()=>{$('mute').textContent=muted?'Ztlumeno':'Zvuk'};$('mute').onclick=()=>{muted=!muted;store.set('mute',muted);mt()};mt();
@@ -198,7 +206,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(KM[e.code]
 addEventListener('keyup',e=>{delete keys[KM[e.code]]});addEventListener('blur',()=>keys={});document.addEventListener('visibilitychange',()=>document.hidden&&pause());
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function loop(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;
-  if(state=='play'){t+=dt;step(dt);for(const f of fx){f.l-=dt;f.y-=28*dt}fx=fx.filter(f=>f.l>0);if((sayT-=dt)<=0)$('say').hidden=true;hud();draw()}else if(state=='menu'&&!calm){t+=dt;draw()}
+  if(state=='play'){t+=dt;step(dt);sing(dt);for(const f of fx){f.l-=dt;f.y-=28*dt}fx=fx.filter(f=>f.l>0);if((sayT-=dt)<=0)$('say').hidden=true;hud();draw()}else if(state=='menu'&&!calm){t+=dt;draw()}
   requestAnimationFrame(loop)}
 const ro=new ResizeObserver(size);ro.observe($('stage'));document.fonts?.ready.then(size);
 function boot(d){menu();if(d&&d.on){score=d.score;total=d.total;ups=d.ups;begin(d.day);pause()}}
