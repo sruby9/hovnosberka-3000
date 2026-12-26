@@ -64,7 +64,7 @@ input{width:100%;height:46px;font:800 16px Nunito,sans-serif;padding:0 12px;bord
   <div class="over" id="menu">
     <div class="plate"><h1>Hovnosběrka 3000</h1><p>Jedna ségra. Jeden retrívr. Velká zahrada.</p></div>
     <div class="panel">
-      <div class="two"><div><label for="nm">Operátorka</label><input id="nm" maxlength="12" value="Ségra" autocomplete="off"></div>
+      <div class="two"><div><label for="nm">Operátorka</label><input id="nm" maxlength="12" value="Morďák" autocomplete="off"></div>
       <div><label for="dn">Zlatý retrívr</label><input id="dn" maxlength="12" value="Zlaťák" autocomplete="off"></div></div>
       <button id="go">Do služby!</button>
       <p class="how">Táhni prstem po trávě nebo použij šipky. Sbírá se samo, plný kýbl vysyp do kompostu.<span id="best"></span></p>
@@ -80,7 +80,7 @@ const UP={bucket:['Větší kýbl','Unese o 4 kousky víc'],boots:['Rychlejší 
 const SAY={pick:['Čistá práce!','Ta má techniku.','Profík.','Další do sbírky.'],full:['Kýbl je plný, ke kompostu!'],old:['Támhle už lítají mouchy!','Jedno ti zraje na slunci.'],hot:['Je to cítit až na terase!','Zavírám okno!'],splat:['Tak to je na tričku.','Táta to rozprášil po celé zahradě!'],sing:['Už zase zpívá tu od Zakázanýho ovoce!'],dump:['Rajčata budou letos obří.','Kompost děkuje.']};
 let W=400,H=600,S=1,bg,state='menu',t=0,last=0,day=0,left=0,score=0,total=0,ups={},poops=[],dogs=[],fx=[],mow=null,mowT=0,inB=0,smell=0,combo=0,comboT=0,sayT=0,muted=!!store.get('mute'),ac,target=null,keys={};
 const me={x:200,y:300,f:1,w:0,sc:0},lv=k=>ups[k]||0,cap=()=>6+4*lv('bucket'),comp=()=>({x:W-52,y:H-62});
-const name=()=>$('nm').value.trim()||'Ségra',dog=()=>$('dn').value.trim()||'Zlaťák';
+const name=()=>$('nm').value.trim()||'Morďák',dog=()=>$('dn').value.trim()||'Zlaťák';
 
 function el(x,y,a,b,c,r=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fill()}
 function rr(x,y,w,h,r,c){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
@@ -189,9 +189,9 @@ function shop(){state='shop';snd(400,900,.4,'triangle');const o=Object.keys(UP).
   $('ups').querySelectorAll('button').forEach(b=>b.onclick=()=>{ups[b.dataset.k]=lv(b.dataset.k)+1;begin(day+1)})}
 function end(win){state='end';const rec=score>(store.get('best')||0);if(rec)store.set('best',score);snd(win?400:300,win?1200:60,.8,win?'triangle':'sawtooth',.1);
   const rank=win?(score>15000?'Legenda zahrady':'Certifikovaná Hovnosběrka 3000'):['Učnice s lopatkou','Učnice s lopatkou','Mladší sběračka','Mladší sběračka','Vedoucí směny','Vedoucí směny','Skoro hrdinka'][day];
-  card(win?'Babička je nadšená!':'Zahrada padla',(win?`${name()} zvládla celý týden. ${dog()} už zase čeká u misky.`:`${DAYS[day][0]} byl${/[ae]$/.test(DAYS[day][0])?'a':/k$/.test(DAYS[day][0])?'':'o'} moc. ${dog()} vyhrál na počet.`)+' Hodnost: '+rank+'.'+(rec?' Nový rekord!':''),stat());
+  card(win?'Babička je nadšená!':'Zahrada padla',(win?`${name()} má celý týden za sebou. ${dog()} už zase čeká u misky.`:`${DAYS[day][0]} byl${/[ae]$/.test(DAYS[day][0])?'a':/k$/.test(DAYS[day][0])?'':'o'} moc. ${dog()} vyhrál na počet.`)+' Hodnost: '+rank+'.'+(rec?' Nový rekord!':''),stat());
   act('Ještě jeden týden',()=>fresh());
-  act('Zkopírovat výsledek',async b=>{try{await navigator.clipboard.writeText(`Hovnosběrka 3000: ${name()} sebrala ${total} ks za ${score} bodů. Hodnost: ${rank}.`);b.textContent='Zkopírováno'}catch{b.textContent='Kopírování tu nejde'}});
+  act('Zkopírovat výsledek',async b=>{try{await navigator.clipboard.writeText(`Hovnosběrka 3000: ${name()} má na kontě ${total} ks za ${score} bodů. Hodnost: ${rank}.`);b.textContent='Zkopírováno'}catch{b.textContent='Kopírování tu nejde'}});
   act('Zpět na začátek',menu)}
 function menu(){state='menu';$('card').hidden=$('hud').hidden=$('say').hidden=true;$('menu').hidden=false;const b=store.get('best');$('best').textContent=b?' Rekord: '+b+'.':'';size()}
 function fresh(){sung=0;score=total=0;ups={};begin(0)}
